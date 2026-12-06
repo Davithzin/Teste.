@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1a1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IA Chat" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>IA Assistente</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f5;
+      --text: #111111;
+      --text2: #666666;
+      --border: #e0e0e0;
+      --user-bg: #1a1a1a;
+      --user-text: #ffffff;
+      --ai-bg: #f5f5f5;
+      --ai-text: #111111;
+      --accent: #2563eb;
+      --input-bg: #f5f5f5;
+      --header-bg: #1a1a1a;
+      --header-text: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111111;
+        --bg2: #1e1e1e;
+        --text: #f0f0f0;
+        --text2: #999999;
+        --border: #2a2a2a;
+        --user-bg: #2563eb;
+        --user-text: #ffffff;
+        --ai-bg: #1e1e1e;
+        --ai-text: #f0f0f0;
+        --input-bg: #1e1e1e;
+        --header-bg: #0a0a0a;
+        --header-text: #ffffff;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+    }
+
+    /* ---- TELA DE SETUP ---- */
+    #setup-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      gap: 1.5rem;
+    }
+
+    .setup-icon {
+      font-size: 64px;
+      line-height: 1;
+    }
+
+    .setup-title {
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .setup-desc {
+      font-size: 15px;
+      color: var(--text2);
+      text-align: center;
+      line-height: 1.6;
+      max-width: 320px;
+    }
+
+    .setup-desc a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .setup-card {
+      background: var(--bg2);
+      border-radius: 16px;
+      padding: 1.25rem;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setup-card label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text2);
+    }
+
+    .setup-card input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .setup-card input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #1a1a1a;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-primary { background: #2563eb; }
+    }
+
+    .btn-primary:active { opacity: 0.8; }
+
+    .setup-hint {
+      font-size: 12px;
+      color: var(--text2);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    #setup-error {
+      font-size: 13px;
+      color: #dc2626;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* ---- TELA DE CHAT ---- */
+    #chat-screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 12px 16px;
+      padding-top: calc(12px + env(safe-area-inset-top, 0px));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .header-info { flex: 1; }
+    .header-name { font-size: 15px; font-weight: 600; }
+    .header-sub { font-size: 11px; opacity: 0.6; margin-top: 1px; }
+
+    #btn-reset {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: rgba(255,255,255,0.7);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .msg { display: flex; flex-direction: column; gap: 3px; max-width: 82%; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.ai { align-self: flex-start; align-items: flex-start; }
+
+    .msg-name { font-size: 11px; color: var(--text2); padding: 0 4px; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: var(--user-bg);
+      color: var(--user-text);
+      border-bottom-right-radius: 4px;
+    }
+
+    .ai .bubble {
+      background: var(--ai-bg);
+      color: var(--ai-text);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Typing indicator */
+    .typing-bubble {
+      display: flex;
+      gap: 5px;
+      padding: 14px 16px;
+      background: var(--ai-bg);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text2);
+      animation: bounce 1.2s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* Input */
+    #input-area {
+      padding: 10px 12px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      max-height: 120px;
+      line-height: 1.4;
+      -webkit-appearance: none;
+    }
+
+    #user-input:focus { border-color: var(--accent); }
+
+    #send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: #1a1a1a;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      #send-btn { background: #2563eb; }
+    }
+
+    #send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    #send-btn:active:not(:disabled) { transform: scale(0.93); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SETUP -->
+  <div id="setup-screen">
+    <div class="setup-icon">🤖</div>
+    <div class="setup-title">IA Assistente</div>
+    <p class="setup-desc">
+      Para usar, precisas de uma <strong>API key gratuita</strong> do Groq.<br><br>
+      Cria a tua em <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> (é grátis).
+    </p>
+    <div class="setup-card">
+      <label>Groq API Key</label>
+      <input type="password" id="api-key" placeholder="gsk_..." autocomplete="off" />
+      <div id="setup-error"></div>
+      <button class="btn-primary" onclick="startChat()">Entrar no chat →</button>
+    </div>
+    <p class="setup-hint">A key é guardada apenas no teu celular.<br>Nunca é enviada para outros servidores.</p>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat-screen">
+    <div id="header">
+      <div class="avatar">🧠</div>
+      <div class="header-info">
+        <div class="header-name">IA Assistente</div>
+        <div class="header-sub">LLaMA 3.3 · Groq · gratuito</div>
+      </div>
+      <button id="btn-reset" onclick="resetKey()">trocar key</button>
+    </div>
+
+    <div id="messages">
+      <div class="msg ai">
+        <span class="msg-name">IA</span>
+        <div class="bubble">Olá! 👋 Sou o LLaMA 3.3, um modelo de linguagem avançado. Como posso ajudar-te hoje?</div>
+      </div>
+    </div>
+
+    <div id="input-area">
+      <textarea id="user-input" placeholder="Escreve uma mensagem..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMessage()" aria-label="Enviar">➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Registar service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+
+  let apiKey = '';
+  let history = [];
+  let loading = false;
+
+  const SYSTEM = `És um assistente de IA inteligente, amigável e prestativo. Respondes sempre em português de forma clara e concisa. Tens personalidade calorosa mas profissional. Quando não sabes algo, dizes honestamente.`;
+
+  // Recuperar key guardada
+  window.onload = () => {
+    const saved = localStorage.getItem('groq_key');
+    if (saved) { apiKey = saved; showChat(); }
+  };
+
+  function startChat() {
+    const key = document.getElementById('api-key').value.trim();
+    const err = document.getElementById('setup-error');
+    if (!key || !key.startsWith('gsk_')) {
+      err.textContent = 'Introduz uma key válida (começa com gsk_)';
+      return;
+    }
+    err.textContent = '';
+    apiKey = key;
+    localStorage.setItem('groq_key', key);
+    showChat();
+  }
+
+  function showChat() {
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('chat-screen').style.display = 'flex';
+    document.getElementById('user-input').focus();
+  }
+
+  function resetKey() {
+    localStorage.removeItem('groq_key');
+    apiKey = '';
+    history = [];
+    document.getElementById('chat-screen').style.display = 'none';
+    document.getElementById('setup-screen').style.display = 'flex';
+    document.getElementById('api-key').value = '';
+    document.getElementById('messages').innerHTML = `
+      <div class="msg ai">
+        <span class="msg-name">IA</span>
+        <div class="bubble">Olá! 👋 Sou o LLaMA 3.3, um modelo de linguagem avançado. Como posso ajudar-te hoje?</div>
+      </div>`;
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function addMsg(role, text) {
+    const msgs = document.getElementById('messages');
+    const isUser = role === 'user';
+    const div = document.createElement('div');
+    div.className = 'msg ' + (isUser ? 'user' : 'ai');
+    const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+    div.innerHTML = `<span class="msg-name">${isUser ? 'Tu' : 'IA'}</span><div class="bubble">${safe}</div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showTyping() {
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg ai';
+    div.id = 'typing';
+    div.innerHTML = `<span class="msg-name">IA</span><div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function hideTyping() {
+    const t = document.getElementById('typing');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    if (loading) return;
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    addMsg('user', text);
+    history.push({ role: 'user', content: text });
+
+    loading = true;
+    document.getElementById('send-btn').disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'system', content: SYSTEM }, ...history],
+          max_tokens: 1024,
+          temperature: 0.7
+        })
+      });
+
+      const data = await res.json();
+      hideTyping();
+
+      if (data.error) throw new Error(data.error.message);
+
+      const reply = data.choices[0].message.content;
+      history.push({ role: 'assistant', content: reply });
+      addMsg('ai', reply);
+
+    } catch (e) {
+      hideTyping();
+      addMsg('ai', '⚠️ Erro: ' + (e.message || 'Verifica a tua API key.'));
+    }
+
+    loading = false;
+    document.getElementById('send-btn').disabled = false;
+  }
+</script>
+</body>
+</html>
